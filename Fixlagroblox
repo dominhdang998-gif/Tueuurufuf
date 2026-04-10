@@ -1,0 +1,78 @@
+-- SCRIPT HỦY DIỆT ĐỒ HỌA - MAX FPS BY NAM
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+-- 1. FPS COUNTER SIÊU NHỎ + ĐỔI MÀU
+local sg = Instance.new("ScreenGui", game:GetService("CoreGui"))
+local f = Instance.new("TextLabel", sg)
+f.Size = UDim2.new(0, 40, 0, 15)
+f.Position = UDim2.new(0, 0, 0, 0)
+f.BackgroundTransparency = 1
+f.TextSize = 12
+f.Font = Enum.Font.Code
+f.TextStrokeTransparency = 0
+spawn(function()
+    while task.wait(1) do
+        local fps = math.floor(1/game:GetService("RunService").RenderStepped:Wait())
+        f.Text = "FPS:"..fps
+        f.TextColor3 = (fps > 50 and Color3.new(0,1,0)) or (fps > 25 and Color3.new(1,1,0)) or Color3.new(1,0,0)
+    end
+end)
+
+-- 2. XÓA BẦU TRỜI & HIỆU ỨNG ÁNH SÁNG (GIỮ MẶT TRỜI)
+local l = game:GetService("Lighting")
+for _, v in pairs(l:GetChildren()) do
+    if not v:IsA("SunRaysEffect") then v:Destroy() end -- Xóa mây, mù, bloom... giữ lại tia nắng
+end
+l.GlobalShadows = false
+l.OutdoorAmbient = Color3.new(1,1,1) -- Làm sáng map mà không cần đèn
+
+-- 3. XÓA "MẸ" MỌI THỨ GÂY LAG (HÀM TỔNG LỰC)
+local function DeleteLag(v)
+    -- Xóa hiệu ứng
+    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+        v:Destroy()
+    -- Xóa Texture & Skin (Biến map thành khối trơn)
+    elseif v:IsA("Decal") or v:IsA("Texture") then
+        v:Destroy()
+    -- Tối ưu hóa khối
+    elseif v:IsA("Part") or v:IsA("MeshPart") or v:IsA("UnionOperation") then
+        v.Material = Enum.Material.Plastic
+        v.Reflectance = 0
+        v.CastShadow = false
+        if v.Name == "Leaf" or v.Name == "Bush" or v.Name == "Grass" then
+            v:Destroy() -- Xóa cây cỏ rác
+        end
+    -- Xóa các hiệu ứng âm thanh quá tải (tùy chọn)
+    elseif v:IsA("Sound") and (v.SoundId == "" or not v.IsPlaying) then
+        v:Destroy()
+    end
+end
+
+-- Quét sạch ngay lập tức
+for _, v in pairs(game:GetDescendants()) do
+    DeleteLag(v)
+end
+
+-- Chặn đứng mọi hiệu ứng mới sinh ra
+game.DescendantAdded:Connect(function(v)
+    DeleteLag(v)
+end)
+
+-- 4. XÓA NƯỚC (BIẾN THÀNH KHÔNG KHÍ)
+task.spawn(function()
+    while task.wait(2) do
+        local t = workspace:FindFirstChildOfClass("Terrain")
+        if t then
+            t:ReplaceMaterial(Rect.new(-1e6, -1e6, 1e6, 1e6), 4, Enum.Material.Water, Enum.Material.Air)
+            t.Decoration = false -- Tắt cỏ trên Terrain
+        end
+    end
+end)
+
+-- 5. GIẢM RUNG MÀN HÌNH
+workspace.CurrentCamera.ChildAdded:Connect(function(v)
+    if v:IsA("CameraShake") then v:Destroy() end
+end)
+
+print("DA XOA SACH NHUNG GI CO THE XOA. FPS GO BRRRRR!")
+
